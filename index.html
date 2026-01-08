@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מונה זמן עברי - גאולה ומשיח</title>
+    <script src="https://cdn.jsdelivr.net/npm/@hebcal/core@latest/dist/bundle.min.js"></script>
+    <style>
+        :root {
+            --bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #1a73e8;
+            --accent: #2c3e50;
+            --special-accent: #c0392b;
+            --mashiach-accent: #f1c40f; /* צבע זהב למשיח */
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); padding: 20px; color: #333; }
+        .container { max-width: 850px; margin: auto; }
+        .card { background: var(--card-bg); padding: 25px; border-radius: 15px; box-shadow: var(--shadow); margin-bottom: 25px; }
+        h1 { text-align: center; color: var(--accent); }
+        
+        .setup-area { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 10px; }
+        select, input { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; }
+        .add-btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+        .section-title { margin: 30px 0 15px; font-size: 1.4em; font-weight: bold; border-right: 5px solid var(--accent); padding-right: 15px; }
+        .section-title.special { border-right-color: var(--special-accent); }
+
+        .timer-card { background: white; border-radius: 12px; padding: 20px; margin: 15px 0; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-right: 6px solid #bdc3c7; }
+        .timer-card.fixed-event { border-right-color: var(--special-accent); background: #fffcfc; }
+        .timer-card.mashiach-card { border-right-color: var(--mashiach-accent); background: #fffdf5; border-right-width: 8px; }
+        
+        .event-info { flex: 2; }
+        .event-info b { font-size: 1.2em; display: block; color: #000; }
+        .event-info span { color: #666; font-size: 0.9em; }
+
+        .time-display { display: flex; gap: 12px; flex: 3; justify-content: center; }
+        .unit-box { text-align: center; background: #f8f9fa; padding: 10px; border-radius: 10px; min-width: 70px; border: 1px solid #eee; }
+        .num { display: block; font-size: 24px; font-weight: 800; color: var(--primary); }
+        .mashiach-card .num { color: #b8860b; }
+        .label { font-size: 11px; color: #7f8c8d; font-weight: bold; }
+
+        .delete-btn { color: #ccc; cursor: pointer; font-size: 20px; padding-right: 20px; transition: 0.2s; }
+        .delete-btn:hover { color: #e74c3c; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>מונה זמן עברי</h1>
+        <div class="setup-area">
+            <input type="text" id="eventName" placeholder="שם אירוע חדש...">
+            <select id="hebDay"></select>
+            <select id="hebMonth"></select>
+            <select id="hebYear"></select>
+            <input type="time" id="hebTime" value="12:00">
+            <button class="add-btn" onclick="addNewEvent()">הוסף למעקב</button>
+        </div>
+    </div>
+
+    <div class="section-title special">תאריכים נבחרים</div>
+    <div id="fixedList"></div>
+
+    <div class="section-title">האירועים שלי</div>
+    <div id="userList"></div>
+</div>
+
+<script>
+    const monthsNames = ["תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "אדר ב'", "ניסן", "אייר", "סיון", "תמוז", "אב", "אלול"];
+    const hebCalMonthMap = { "תשרי": 7, "חשון": 8, "כסלו": 9, "טבת": 10, "שבט": 11, "אדר": 12, "אדר ב'": 13, "ניסן": 1, "אייר": 2, "סיון": 3, "תמוז": 4, "אב": 5, "אלול": 6 };
+
+    // רשימת האירועים הקבועים
+    const FIXED_EVENTS = [
+        { name: "משיח מגיע עוד", isMashiach: true }, // אירוע מיוחד
+        { name: "הסתלקות כ''ק אדמו''ר מוהריי''צ", d: 10, m: "שבט", y: 5710, time: "08:00" },
+        { name: "קבלת הנשיאות באופן רשמי ע''י כ''ק אדמו''ר", d: 11, m: "שבט", y: 5711, time: "22:40" },
+        { name: "יום הולדת כ''ק אדמו''ר", d: 11, m: "ניסן", y: 5662, time: "12:00" },
+        { name: "ג' תמוז", d: 3, m: "תמוז", y: 5754, time: "01:50" }
+    ];
+
+    const dSel = document.getElementById('hebDay'), mSel = document.getElementById('hebMonth'), ySel = document.getElementById('hebYear');
+    for(let i=1; i<=30; i++) dSel.innerHTML += `<option value="${i}">${i}</option>`;
+    monthsNames.forEach(m => mSel.innerHTML += `<option value="${m}">${m}</option>`);
+    for(let i=5800; i>=5600; i--) ySel.innerHTML += `<option value="${i}">${i}</option>`;
+
+    let myEvents = JSON.parse(localStorage.getItem('user_heb_timers_v4')) || [];
+
+    function addNewEvent() {
+        const name = document.getElementById('eventName').value || "אירוע ללא שם";
+        myEvents.push({ name, d: parseInt(dSel.value), m: mSel.value, y: parseInt(ySel.value), time: document.getElementById('hebTime').value });
+        localStorage.setItem('user_heb_timers_v4', JSON.stringify(myEvents));
+        render();
+    }
+
+    function deleteEvent(idx) {
+        myEvents.splice(idx, 1);
+        localStorage.setItem('user_heb_timers_v4', JSON.stringify(myEvents));
+        render();
+    }
+
+    function calculateDiff(ev) {
+        if (ev.isMashiach) {
+            return { y: 0, m: 0, d: 0, h: 0, hebStr: "עכשיו ממש" };
+        }
+        try {
+            const mNum = hebCalMonthMap[ev.m];
+            const hPast = new hebcal.HDate(ev.d, mNum, ev.y);
+            const lPast = hPast.greg();
+            const [hrs, mins] = ev.time.split(':');
+            lPast.setHours(hrs, mins);
+
+            const now = new Date();
+            const hNow = new hebcal.HDate(now);
+
+            let years = hNow.getFullYear() - hPast.getFullYear();
+            let hThisYear = new hebcal.HDate(ev.d, mNum, hNow.getFullYear());
+            if (hThisYear.abs() > hNow.abs()) { years--; }
+
+            let mDiff = hNow.getMonth() - hPast.getMonth();
+            let dDiff = hNow.getDate() - hPast.getDate();
+            if (dDiff < 0) { mDiff--; dDiff += 30; }
+            if (mDiff < 0) { mDiff += (hNow.isLeapYear() ? 13 : 12); }
+
+            let hrsDiff = now.getHours() - lPast.getHours();
+            if (hrsDiff < 0) hrsDiff += 24;
+
+            return { y: years, m: mDiff, d: dDiff, h: hrsDiff, hebStr: hPast.render('he') };
+        } catch(e) { return null; }
+    }
+
+    function createRow(ev, isFixed, idx) {
+        const diff = calculateDiff(ev);
+        if (!diff) return '';
+        
+        const cardClass = ev.isMashiach ? 'timer-card fixed-event mashiach-card' : (isFixed ? 'timer-card fixed-event' : 'timer-card');
+        
+        return `
+            <div class="${cardClass}">
+                <div class="event-info">
+                    <b>${ev.name}</b>
+                    <span>${diff.hebStr} ${ev.time ? '• ' + ev.time : ''}</span>
+                </div>
+                <div class="time-display">
+                    <div class="unit-box"><span class="num">${diff.y}</span><span class="label">שנים</span></div>
+                    <div class="unit-box"><span class="num">${diff.m}</span><span class="label">חודשים</span></div>
+                    <div class="unit-box"><span class="num">${diff.d}</span><span class="label">ימים</span></div>
+                    <div class="unit-box"><span class="num">${diff.h}</span><span class="label">שעות</span></div>
+                </div>
+                ${!isFixed ? `<div class="delete-btn" onclick="deleteEvent(${idx})">✕</div>` : '<div style="width:40px"></div>'}
+            </div>
+        `;
+    }
+
+    function render() {
+        const fList = document.getElementById('fixedList');
+        const uList = document.getElementById('userList');
+        fList.innerHTML = ''; uList.innerHTML = '';
+
+        FIXED_EVENTS.forEach(ev => fList.innerHTML += createRow(ev, true));
+        myEvents.forEach((ev, idx) => uList.innerHTML += createRow(ev, false, idx));
+    }
+
+    render();
+    setInterval(render, 60000);
+</script>
+
+</body>
+</html>
