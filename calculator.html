@@ -57,7 +57,6 @@
 <script>
     const { HDate, HebrewCalendar, Months } = window.hebcal;
 
-    // פונקציה לבניית שם השנה באותיות עבריות
     function formatHebYear(year) {
         let num = year % 1000;
         let str = "";
@@ -65,43 +64,37 @@
         else if (num >= 600) { str += "תר"; num -= 600; }
         else if (num >= 500) { str += "תק"; num -= 500; }
         else if (num >= 400) { str += "ת"; num -= 400; }
-        else if (num >= 300) { str += "ש"; num -= 300; }
-        else if (num >= 200) { str += "ר"; num -= 200; }
-        else if (num >= 100) { str += "ק"; num -= 100; }
-
-        const letters = {
-            90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י",
-            9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א"
-        };
-
+        const letters = { 90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י", 9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א" };
         if (num === 15) { str += "טו"; num = 0; }
         else if (num === 16) { str += "טז"; num = 0; }
         else {
             const values = [90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
-            for (let v of values) {
-                if (num >= v) { str += letters[v]; num -= v; }
-            }
+            for (let v of values) { if (num >= v) { str += letters[v]; num -= v; } }
         }
         return str.length > 1 ? str.slice(0, -1) + '"' + str.slice(-1) : str;
     }
 
-    // פונקציה לבדיקת קביעות השנה (יום בשבוע ואורך השנה)
-    function getYearKeviah(year) {
-        const start = new HDate(1, 7, year);
-        const duration = (new HDate(1, 7, year + 1).abs()) - start.abs();
-        return `${start.getDay()}-${duration}`;
+    // פונקציה שמחזירה את ה"סימן" של השנה (למשל: זח"א, בשה"ג)
+    function getYearPost(year) {
+        const hyear = new HebrewCalendar.HYear(year);
+        // יום ראש השנה, אורך השנה, והאם מעוברת
+        return `${hyear.shanaVisual()}-${hyear.isLeap()}`;
     }
 
     function findSimilarYears() {
         const targetYear = parseInt(document.getElementById('yearInput').value);
-        const targetKeviah = getYearKeviah(targetYear);
+        const targetPost = getYearPost(targetYear);
         let matches = [];
+
         for (let y = targetYear - 80; y <= targetYear + 20; y++) {
             if (y === targetYear) continue;
-            if (getYearKeviah(y) === targetKeviah) matches.push(y);
+            if (getYearPost(y) === targetPost) {
+                matches.push(y);
+            }
         }
+        
         document.getElementById('results').innerHTML = 
-            `הקביעות של שנת ${formatHebYear(targetYear)} זהה לשנים:<br>` + 
+            `הקביעות המלאה של שנת ${formatHebYear(targetYear)} זהה לשנים:<br>` + 
             matches.map(y => formatHebYear(y)).join(', ');
     }
 
@@ -120,26 +113,34 @@
         html += '</tr></table>';
         document.getElementById('calendarArea').innerHTML = html;
 
-        // חיפוש חודשים זהים באמת
-        findSimilarMonths(month, hDate.getDay(), daysInMonth, year);
+        findSimilarMonths(month, year);
     }
 
-    function findSimilarMonths(m, startDay, length, currentYear) {
+    function findSimilarMonths(m, targetYear) {
+        const targetDate = new HDate(1, m, targetYear);
+        const targetStartDay = targetDate.getDay();
+        const targetLength = targetDate.daysInMonth();
+        const isTargetLeap = new HebrewCalendar.HYear(targetYear).isLeap();
+        
         let history = [];
-        // סורקים 80 שנה אחורה ו-5 קדימה
-        for (let y = currentYear - 80; y <= currentYear + 5; y++) {
-            if (y === currentYear) continue;
-            let checkDate = new HDate(1, m, y);
+        for (let y = targetYear - 80; y <= targetYear + 20; y++) {
+            if (y === targetYear) continue;
             
-            // חודש נחשב זהה רק אם הוא מתחיל באותו יום בשבוע ויש לו אותו מספר ימים
-            if (checkDate.getDay() === startDay && checkDate.daysInMonth() === length) {
+            const checkDate = new HDate(1, m, y);
+            const checkYear = new HebrewCalendar.HYear(y);
+            
+            // חודש זהה חייב: אותו יום התחלה, אותו אורך, ואותו סוג שנה (מעוברת/פשוטה)
+            // כדי להבטיח שכל המועדים בחודש ובשנה יחלו באותם ימים
+            if (checkDate.getDay() === targetStartDay && 
+                checkDate.daysInMonth() === targetLength && 
+                checkYear.isLeap() === isTargetLeap) {
                 history.push(y);
             }
         }
         document.getElementById('monthHistory').innerHTML = 
-            `ב-80 השנים האחרונות, חודש זה היה זהה בשנים: ` + 
+            `חודש זה היה זהה לחלוטין (יום התחלה, אורך וסוג שנה) בשנים: ` + 
             history.map(y => formatHebYear(y)).join(', ');
     }
-</script>
+</script>ש
 </body>
 </html>
