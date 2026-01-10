@@ -57,22 +57,37 @@
     const { HDate, HebrewCalendar, Months } = window.hebcal;
 
     // פונקציה להצגת שנה עברית באותיות
-    function formatHebYear(year) {
-        let num = year % 1000;
-        let str = "";
-        if (num >= 700) { str += "תש"; num -= 700; }
-        else if (num >= 600) { str += "תר"; num -= 600; }
-        else if (num >= 500) { str += "תק"; num -= 500; }
-        else if (num >= 400) { str += "ת"; num -= 400; }
-        const letters = { 90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י", 9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א" };
-        if (num === 15) { str += "טו"; num = 0; }
-        else if (num === 16) { str += "טז"; num = 0; }
-        else {
-            const values = [90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
-            for (let v of values) { if (num >= v) { str += letters[v]; num -= v; } }
+ function formatHebYear(year) {
+    let num = year % 1000;
+    let str = "";
+
+    // בניית המאות (ת=400, ש=300, ר=200, ק=100)
+    while (num >= 400) { str += "ת"; num -= 400; }
+    if (num >= 300) { str += "ש"; num -= 300; }
+    if (num >= 200) { str += "ר"; num -= 200; }
+    if (num >= 100) { str += "ק"; num -= 100; }
+
+    // תיקון ט"ו ו-ט"ז
+    if (num === 15) { str += "טו"; num = 0; }
+    else if (num === 16) { str += "טז"; num = 0; }
+    else {
+        // עשרות
+        const tens = { 90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י" };
+        const tensValues = [90, 80, 70, 60, 50, 40, 30, 20, 10];
+        for (let v of tensValues) {
+            if (num >= v) { str += tens[v]; num -= v; break; }
         }
-        return str.length > 1 ? str.slice(0, -1) + '"' + str.slice(-1) : str;
+        // יחידות
+        const units = { 9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א" };
+        const unitValues = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+        for (let v of unitValues) {
+            if (num >= v) { str += units[v]; num -= v; break; }
+        }
     }
+
+    // הוספת גרשיים
+    return str.length > 1 ? str.slice(0, -1) + '"' + str.slice(-1) : str;
+}
 
     // המרה בין הבחירה ב-Select לחודשי הספרייה (1=תשרי)
     function getHebMonthIndex(val) {
