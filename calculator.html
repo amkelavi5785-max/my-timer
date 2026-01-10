@@ -55,15 +55,36 @@
 </div>
 
 <script>
-    const { HDate, HebrewCalendar, Months, gematria } = window.hebcal;
+    const { HDate, HebrewCalendar, Months } = window.hebcal;
 
-    // פונקציה להמרת מספר לשנה עברית עם גרשיים
+    // פונקציה לבניית שם השנה באותיות עבריות בצורה מדויקת
     function formatHebYear(year) {
-        let str = gematria(year % 1000);
-        if (str.length > 1) {
-            return "תש" + str.slice(0, -1) + '"' + str.slice(-1);
+        const letters = {
+            800: "תת", 700: "תש", 600: "תר", 500: "תק", 400: "ת", 300: "ש", 200: "ר", 100: "ק",
+            90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י",
+            9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א"
+        };
+        
+        let num = year % 1000; 
+        let str = "ת"; 
+        num -= 700; 
+
+        const values = [90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+        
+        for (let v of values) {
+            if (num >= v) {
+                if (num === 15) { str += "טו"; num = 0; break; }
+                if (num === 16) { str += "טז"; num = 0; break; }
+                
+                str += letters[v];
+                num -= v;
+            }
         }
-        return "תש" + str;
+
+        if (str.length > 1) {
+            return str.slice(0, -1) + '"' + str.slice(-1);
+        }
+        return str;
     }
 
     function getKeviah(year) {
@@ -86,8 +107,8 @@
         
         const targetLabel = formatHebYear(targetYear);
         document.getElementById('results').innerHTML = 
-            `הקביעות של שנת ${targetLabel} (${targetYear}) היא זהה לשנים:<br>` + 
-            matches.map(y => `${formatHebYear(y)} (${y})`).join(', ');
+            `הקביעות של שנת ${targetLabel} היא זהה לשנים:<br>` + 
+            matches.map(y => `${formatHebYear(y)}`).join(', ');
     }
 
     function drawCalendar() {
