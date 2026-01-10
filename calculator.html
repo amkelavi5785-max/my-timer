@@ -1,18 +1,20 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <title>מחשבון קביעות ולוח עברי</title>
     <script src="https://cdn.jsdelivr.net/npm/@hebcal/core@latest/dist/bundle.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; text-align: center; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 0; text-align: center; }
+        nav { text-align: center; padding: 15px; background: #2c3e50; margin-bottom: 20px; }
+        nav a { color: white; margin: 0 15px; text-decoration: none; font-weight: bold; }
         .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
         h1 { color: #2c3e50; }
         .section { margin-bottom: 30px; padding: 15px; border-bottom: 2px solid #eee; }
         input, select, button { padding: 10px; font-size: 16px; border-radius: 5px; border: 1px solid #ccc; margin: 5px; }
         button { background-color: #2980b9; color: white; cursor: pointer; border: none; }
         button:hover { background-color: #3498db; }
-        #results { font-weight: bold; color: #27ae60; margin-top: 10px; line-height: 1.6; }
+        #results { font-weight: bold; color: #27ae60; margin-top: 10px; line-height: 1.6; font-size: 1.2em; }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
         th { background-color: #f8f9fa; }
@@ -20,16 +22,18 @@
     </style>
 </head>
 <body>
-<nav style="text-align: center; padding: 15px; background: #2c3e50; margin-bottom: 20px;">
-    <a href="index.html" style="color: white; margin: 0 15px; text-decoration: none; font-weight: bold;">🏠 מונה הגאולה</a>
-    <a href="calculator.html" style="color: white; margin: 0 15px; text-decoration: none; font-weight: bold; border-bottom: 2px solid white;">📅 מחשבון קביעות</a>
+
+<nav>
+    <a href="index.html">🏠 מונה הגאולה</a>
+    <a href="calculator.html" style="border-bottom: 2px solid white;">📅 מחשבון קביעות</a>
 </nav>
+
 <div class="container">
     <h1>מחשבון לוח שנה חסידי</h1>
 
     <div class="section">
         <h3>חיפוש שנים עם קביעות זהה</h3>
-        <p>הזן שנה עברית (למשל: 5786 עבור תשפ"ו):</p>
+        <p>הזן שנה עברית (למשל: 5786):</p>
         <input type="number" id="yearInput" value="5786">
         <button onclick="findSimilarYears()">חפש שנים דומות</button>
         <div id="results"></div>
@@ -51,13 +55,21 @@
 </div>
 
 <script>
-    const { HDate, HebrewCalendar, Months } = window.hebcal;
+    const { HDate, HebrewCalendar, Months, gematria } = window.hebcal;
+
+    // פונקציה להמרת מספר לשנה עברית עם גרשיים
+    function formatHebYear(year) {
+        let str = gematria(year % 1000);
+        if (str.length > 1) {
+            return "תש" + str.slice(0, -1) + '"' + str.slice(-1);
+        }
+        return "תש" + str;
+    }
 
     function getKeviah(year) {
-        const start = new HDate(1, 7, year); // ראש השנה
-        const end = new HDate(29, 6, year); // כ"ט אלול
+        const start = new HDate(1, 7, year);
         const duration = (new HDate(1, 7, year + 1).abs()) - start.abs();
-        return `${start.getDay()}-${duration}`; // מחזיר יום בשבוע ואורך שנה
+        return `${start.getDay()}-${duration}`;
     }
 
     function findSimilarYears() {
@@ -72,9 +84,10 @@
             }
         }
         
+        const targetLabel = formatHebYear(targetYear);
         document.getElementById('results').innerHTML = 
-            `הקביעות של שנת ${targetYear} היא זהה לשנים:<br>` + 
-            matches.map(y => `תש"${(y-5700 < 100 ? (y-5700).toString().padStart(2, '0') : y)} (${y})`).join(', ');
+            `הקביעות של שנת ${targetLabel} (${targetYear}) היא זהה לשנים:<br>` + 
+            matches.map(y => `${formatHebYear(y)} (${y})`).join(', ');
     }
 
     function drawCalendar() {
@@ -84,20 +97,14 @@
         const daysInMonth = hDate.daysInMonth();
         
         let html = '<table><tr><th>א</th><th>ב</th><th>ג</th><th>ד</th><th>ה</th><th>ו</th><th>ש</th></tr><tr>';
-        
-        // ריווח לתחילת החודש
         for (let i = 0; i < hDate.getDay(); i++) html += '<td></td>';
-        
         for (let d = 1; d <= daysInMonth; d++) {
             const currentDay = new HDate(d, month, year);
             html += `<td>${d}</td>`;
             if (currentDay.getDay() === 6) html += '</tr><tr>';
         }
-        
         html += '</tr></table>';
         document.getElementById('calendarArea').innerHTML = html;
-
-        // חיפוש מתי החודש הזה נראה אותו דבר (אותו אורך ואותו יום התחלה)
         findSimilarMonths(month, hDate.getDay(), daysInMonth, year);
     }
 
@@ -111,7 +118,8 @@
             }
         }
         document.getElementById('monthHistory').innerHTML = 
-            `ב-80 השנים האחרונות, חודש זה היה זהה בשנים: ` + history.join(', ');
+            `ב-80 השנים האחרונות, חודש זה היה זהה בשנים: ` + 
+            history.map(y => formatHebYear(y)).join(', ');
     }
 </script>
 </body>
