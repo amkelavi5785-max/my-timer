@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>מחשבון קביעות ולוח עברי</title>
+    <script src="https://cdn.jsdelivr.net/npm/@hebcal/core@latest/dist/bundle.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; text-align: center; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; }
+        .section { margin-bottom: 30px; padding: 15px; border-bottom: 2px solid #eee; }
+        input, select, button { padding: 10px; font-size: 16px; border-radius: 5px; border: 1px solid #ccc; margin: 5px; }
+        button { background-color: #2980b9; color: white; cursor: pointer; border: none; }
+        button:hover { background-color: #3498db; }
+        #results { font-weight: bold; color: #27ae60; margin-top: 10px; line-height: 1.6; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: #f8f9fa; }
+        .current-month-info { margin-top: 10px; font-style: italic; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>מחשבון לוח שנה חסידי</h1>
+
+    <div class="section">
+        <h3>חיפוש שנים עם קביעות זהה</h3>
+        <p>הזן שנה עברית (למשל: 5786 עבור תשפ"ו):</p>
+        <input type="number" id="yearInput" value="5786">
+        <button onclick="findSimilarYears()">חפש שנים דומות</button>
+        <div id="results"></div>
+    </div>
+
+    <div class="section">
+        <h3>תצוגת חודש עברי</h3>
+        <select id="monthSelect">
+            <option value="1">תשרי</option><option value="2">חשוון</option><option value="3">כסלו</option>
+            <option value="4">טבת</option><option value="5">שבט</option><option value="6">אדר</option>
+            <option value="7">ניסן</option><option value="8">אייר</option><option value="9">סיוון</option>
+            <option value="10">תמוז</option><option value="11">אב</option><option value="12">אלול</option>
+        </select>
+        <input type="number" id="calendarYearInput" value="5786">
+        <button onclick="drawCalendar()">הצג לוח חודשי</button>
+        <div id="calendarArea"></div>
+        <div id="monthHistory" class="current-month-info"></div>
+    </div>
+</div>
+
+<script>
+    const { HDate, HebrewCalendar, Months } = window.hebcal;
+
+    function getKeviah(year) {
+        const start = new HDate(1, 7, year); // ראש השנה
+        const end = new HDate(29, 6, year); // כ"ט אלול
+        const duration = (new HDate(1, 7, year + 1).abs()) - start.abs();
+        return `${start.getDay()}-${duration}`; // מחזיר יום בשבוע ואורך שנה
+    }
+
+    function findSimilarYears() {
+        const targetYear = parseInt(document.getElementById('yearInput').value);
+        const targetKeviah = getKeviah(targetYear);
+        let matches = [];
+
+        for (let y = targetYear - 80; y <= targetYear + 20; y++) {
+            if (y === targetYear) continue;
+            if (getKeviah(y) === targetKeviah) {
+                matches.push(y);
+            }
+        }
+        
+        document.getElementById('results').innerHTML = 
+            `הקביעות של שנת ${targetYear} היא זהה לשנים:<br>` + 
+            matches.map(y => `תש"${(y-5700 < 100 ? (y-5700).toString().padStart(2, '0') : y)} (${y})`).join(', ');
+    }
+
+    function drawCalendar() {
+        const month = parseInt(document.getElementById('monthSelect').value);
+        const year = parseInt(document.getElementById('calendarYearInput').value);
+        const hDate = new HDate(1, month, year);
+        const daysInMonth = hDate.daysInMonth();
+        
+        let html = '<table><tr><th>א</th><th>ב</th><th>ג</th><th>ד</th><th>ה</th><th>ו</th><th>ש</th></tr><tr>';
+        
+        // ריווח לתחילת החודש
+        for (let i = 0; i < hDate.getDay(); i++) html += '<td></td>';
+        
+        for (let d = 1; d <= daysInMonth; d++) {
+            const currentDay = new HDate(d, month, year);
+            html += `<td>${d}</td>`;
+            if (currentDay.getDay() === 6) html += '</tr><tr>';
+        }
+        
+        html += '</tr></table>';
+        document.getElementById('calendarArea').innerHTML = html;
+
+        // חיפוש מתי החודש הזה נראה אותו דבר (אותו אורך ואותו יום התחלה)
+        findSimilarMonths(month, hDate.getDay(), daysInMonth, year);
+    }
+
+    function findSimilarMonths(m, startDay, length, currentYear) {
+        let history = [];
+        for (let y = currentYear - 80; y <= currentYear + 5; y++) {
+            if (y === currentYear) continue;
+            let checkDate = new HDate(1, m, y);
+            if (checkDate.getDay() === startDay && checkDate.daysInMonth() === length) {
+                history.push(y);
+            }
+        }
+        document.getElementById('monthHistory').innerHTML = 
+            `ב-80 השנים האחרונות, חודש זה היה זהה בשנים: ` + history.join(', ');
+    }
+</script>
+</body>
+</html>
