@@ -57,34 +57,39 @@
     const { HDate, HebrewCalendar, Months } = window.hebcal;
 
     // פונקציה להצגת שנה עברית באותיות
- function formatHebYear(year) {
+function formatHebYear(year) {
     let num = year % 1000;
     let str = "";
 
-    // בניית המאות (ת=400, ש=300, ר=200, ק=100)
+    // 1. בניית המאות (ת=400, ש=300, ר=200, ק=100)
     while (num >= 400) { str += "ת"; num -= 400; }
     if (num >= 300) { str += "ש"; num -= 300; }
-    if (num >= 200) { str += "ר"; num -= 200; }
-    if (num >= 100) { str += "ק"; num -= 100; }
+    else if (num >= 200) { str += "ר"; num -= 200; }
+    else if (num >= 100) { str += "ק"; num -= 100; }
 
-    // תיקון ט"ו ו-ט"ז
+    // 2. טיפול מיוחד ב-ט"ו ו-ט"ז
     if (num === 15) { str += "טו"; num = 0; }
     else if (num === 16) { str += "טז"; num = 0; }
     else {
-        // עשרות
-        const tens = { 90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י" };
-        const tensValues = [90, 80, 70, 60, 50, 40, 30, 20, 10];
-        for (let v of tensValues) {
-            if (num >= v) { str += tens[v]; num -= v; break; }
-        }
-        // יחידות
-        const units = { 9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א" };
-        const unitValues = [9, 8, 7, 6, 5, 4, 3, 2, 1];
-        for (let v of unitValues) {
-            if (num >= v) { str += units[v]; num -= v; break; }
-        }
+        // 3. עשרות - משתמשים ב-if/else כדי לעצור אחרי מציאה אחת
+        if (num >= 90) { str += "צ"; num -= 90; }
+        else if (num >= 80) { str += "פ"; num -= 80; }
+        else if (num >= 70) { str += "ע"; num -= 70; }
+        else if (num >= 60) { str += "ס"; num -= 60; }
+        else if (num >= 50) { str += "נ"; num -= 50; }
+        else if (num >= 40) { str += "מ"; num -= 40; }
+        else if (num >= 30) { str += "ל"; num -= 30; }
+        else if (num >= 20) { str += "כ"; num -= 20; }
+        else if (num >= 10) { str += "י"; num -= 10; }
+
+        // 4. יחידות
+        const units = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט"];
+        if (num > 0) { str += units[num]; }
     }
 
+    // 5. הוספת גרשיים תקנית
+    return str.length > 1 ? str.slice(0, -1) + '"' + str.slice(-1) : str;
+}
     // הוספת גרשיים
     return str.length > 1 ? str.slice(0, -1) + '"' + str.slice(-1) : str;
 }
