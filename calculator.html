@@ -57,30 +57,40 @@
 <script>
     const { HDate, HebrewCalendar, Months } = window.hebcal;
 
-    // פונקציה לבניית שם השנה באותיות עבריות בצורה מדויקת
+    // פונקציה לבניית שם השנה באותיות עבריות בצורה מדויקת ומקצועית
     function formatHebYear(year) {
+        let num = year % 1000; // לוקח למשל 715 מתוך 5715
+        let str = "";
+
+        // טיפול במאות (ת=400, ש=300, ר=200, ק=100)
+        if (num >= 700) { str += "תש"; num -= 700; }
+        else if (num >= 600) { str += "תר"; num -= 600; }
+        else if (num >= 500) { str += "תק"; num -= 500; }
+        else if (num >= 400) { str += "ת"; num -= 400; }
+        else if (num >= 300) { str += "ש"; num -= 300; }
+        else if (num >= 200) { str += "ר"; num -= 200; }
+        else if (num >= 100) { str += "ק"; num -= 100; }
+
+        // טיפול בעשרות ויחידות
         const letters = {
-            800: "תת", 700: "תש", 600: "תר", 500: "תק", 400: "ת", 300: "ש", 200: "ר", 100: "ק",
             90: "צ", 80: "פ", 70: "ע", 60: "ס", 50: "נ", 40: "מ", 30: "ל", 20: "כ", 10: "י",
             9: "ט", 8: "ח", 7: "ז", 6: "ו", 5: "ה", 4: "ד", 3: "ג", 2: "ב", 1: "א"
         };
-        
-        let num = year % 1000; 
-        let str = "ת"; 
-        num -= 700; 
 
-        const values = [90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
-        
-        for (let v of values) {
-            if (num >= v) {
-                if (num === 15) { str += "טו"; num = 0; break; }
-                if (num === 16) { str += "טז"; num = 0; break; }
-                
-                str += letters[v];
-                num -= v;
+        // תיקון מיוחד ל-ט"ו ו-ט"ז
+        if (num === 15) { str += "טו"; num = 0; }
+        else if (num === 16) { str += "טז"; num = 0; }
+        else {
+            const values = [90, 80, 70, 60, 50, 40, 30, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+            for (let v of values) {
+                if (num >= v) {
+                    str += letters[v];
+                    num -= v;
+                }
             }
         }
 
+        // הוספת גרשיים לפני האות האחרונה
         if (str.length > 1) {
             return str.slice(0, -1) + '"' + str.slice(-1);
         }
@@ -120,9 +130,8 @@
         let html = '<table><tr><th>א</th><th>ב</th><th>ג</th><th>ד</th><th>ה</th><th>ו</th><th>ש</th></tr><tr>';
         for (let i = 0; i < hDate.getDay(); i++) html += '<td></td>';
         for (let d = 1; d <= daysInMonth; d++) {
-            const currentDay = new HDate(d, month, year);
             html += `<td>${d}</td>`;
-            if (currentDay.getDay() === 6) html += '</tr><tr>';
+            if (new HDate(d, month, year).getDay() === 6) html += '</tr><tr>';
         }
         html += '</tr></table>';
         document.getElementById('calendarArea').innerHTML = html;
